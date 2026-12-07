@@ -274,7 +274,6 @@ if ask "use borgmatic?"; then
   sed -i "s|USER|$user|" contents/borgmatic/config.yaml.temp
   sed -i "s|PATH|$path|" contents/borgmatic/config.yaml.temp
   sudo mv contents/borgmatic/config.yaml.temp /etc/borgmatic/config.yaml
-  rm contents/borgmatic/config.yaml.temp
   sudo install -d -m 700 /root/.config/borg
   sudo sh -c 'umask 077; openssl rand -base64 48 > /root/.config/borg/passphrase'
   sudo chmod 600 /root/.config/borg/passphrase
