@@ -219,20 +219,31 @@ fi
 
 echo "luks: enable secure boot and configure tpm with luks (need the system to be in setup mode: UEFI -> Boot -> Secure boot -> Key management -> Setup mode)"
 if ask "use luks?"; then
-  yay -S sbctl cryptsetup tpm2-tss
+  yay -S --needed sbctl cryptsetup tpm2-tss
   lsblk
-  read -rp "the crypted device: " device
+  read -rp "the crypted device (/dev/...): " device
   sudo cp /etc/mkinitcpio.conf /etc/mkinitcpio.conf.bak
   sudo sed -i "s|^HOOKS=(.*|HOOKS=(base systemd autodetect microcode modconf kms keyboard sd-vconsole block sd-encrypt filesystems fsck)|" /etc/mkinitcpio.conf
   sudo cp /etc/kernel/cmdline /etc/kernel/cmdline.bak
-  echo "rd.luks.name=$(sudo cryptsetup luksUUID "$device")=root root=/dev/mapper/root zswap.enabled=0 rw rootfstype=ext4" > /etc/kernel/cmdline
+  echo "rd.luks.name=$(sudo cryptsetup luksUUID "$device")=root root=/dev/mapper/root zswap.enabled=0 rw rootfstype=ext4" | sudo tee /etc/kernel/cmdline
   sudo mkinitcpio -P
   sudo sbctl create-keys
   sudo sbctl enroll-keys --microsoft --firmware-builtin
   sudo sbctl sign -s /boot/EFI/linux/arch-linux.efi
   sudo sbctl sign -s /boot/EFI/systemd/systemd-bootx64.efi
   sudo sbctl sign -s /boot/EFI/BOOT/BOOTX64.EFI
-  sudo sytemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$device"
+  echo "please run this command after reboot:"
+  echo "sudo sytemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 $device"
+  read -p "press enter to continue "
+fi
+
+echo "bashrc: to apply all the aliases and exports combined with a default conf"
+if ask "apply suggested .bashrc?"; then
+  conf_path="$HOME/.bashrc"
+  if [ -f "$conf_path*" ]; then
+    mv "$conf_path" "${conf_path}.bak"
+  fi
+  echo -e "${start_bashrc}\n${aliases}\n${exports}\n${end_bashrc}" >"$conf_path"
 fi
 
 echo "borgmatic: backup of your system locally and on a distant server"
@@ -275,13 +286,4 @@ if ask "use borgmatic?"; then
   sudo borgmatic config validate
   sudo borgmatic repo-create --encryption repokey
   sudo systemctl enable --now borgmatic.timer
-fi
-
-echo "bashrc: to apply all the aliases and exports combined with a default conf"
-if ask "apply suggested .bashrc?"; then
-  conf_path="$HOME/.bashrc"
-  if [ -f "$conf_path*" ]; then
-    mv "$conf_path" "${conf_path}.bak"
-  fi
-  echo -e "${start_bashrc}\n${aliases}\n${exports}\n${end_bashrc}" >"$conf_path"
 fi
