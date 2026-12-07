@@ -122,7 +122,7 @@ if ask "remove favorites apps (it will just unpin them)?"; then
   gsettings set org.gnome.shell favorite-apps "[]"
 fi
 
-echo "ghostty: install it and add a custom keyboard shortcut to launch it: super + return"
+echo "ghostty: install it"
 if ask "use ghostty?"; then
   yay -S --needed --noconfirm ghostty
   conf_path="$HOME/.config/ghostty/config.ghostty"
@@ -132,12 +132,6 @@ if ask "use ghostty?"; then
   mkdir -p ~/.config/ghostty/
   cp contents/ghostty/config.ghostty "$conf_path"
   exports="${exports}export TERM=xterm-256color\n"
-  schema="org.gnome.settings-daemon.plugins.media-keys"
-  path_key="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/ghostty/"
-  gsettings set "$schema" custom-keybindings "['$path_key']"
-  gsettings set "$schema.custom-keybinding:$path_key" name 'Ghostty'
-  gsettings set "$schema.custom-keybinding:$path_key" command 'ghostty +new-window'
-  gsettings set "$schema.custom-keybinding:$path_key" binding '<Super>Return'
 fi
 
 echo "yazi: install it and add the alias 'y' to laucnh it"
@@ -196,17 +190,11 @@ if ask "add ports alias?"; then
   aliases="${aliases}alias ports='sudo ss -tupln'\n"
 fi
 
-if ask "add keyboard shortcut super + t to switch between dark and light theme (change gnome theme)"; then
+if ask "add a script to switch between dark and light theme (change gnome theme)"; then
   conf_path="$HOME/scripts/theme-switcher.sh"
   mkdir -p "$HOME/scripts/"
   cp contents/scripts/theme-switcher.sh "$conf_path"
   chmod +x "$conf_path"
-  schema="org.gnome.settings-daemon.plugins.media-keys"
-  path_key="/org/gnome/settings-daemon/plugins/media-keys/custom-keybindings/ghostty/"
-  gsettings set "$schema" custom-keybindings "['$path_key']"
-  gsettings set "$schema.custom-keybinding:$path_key" name 'theme switcher'
-  gsettings set "$schema.custom-keybinding:$path_key" command "$conf_path"
-  gsettings set "$schema.custom-keybinding:$path_key" binding '<Super>t'
 fi
 
 if ask "add a break reminder?"; then
@@ -227,6 +215,19 @@ echo "starship: install and use it"
 if ask "use starship?"; then
   yay -S --needed --noconfirm starship
   end_bashrc="${end_bashrc}\n# starship\neval \"\$(starship init bash)\"\n"
+fi
+
+echo "luks: enable secure boot and configure tpm with luks (need the system to be in setup mode: UEFI -> Boot -> Secure boot -> Key management -> Setup mode)"
+if ask "use luks?"; then
+  yay -S sbctl
+  sudo sbctl create-keys
+  sudo sbctl enroll-keys --microsoft --firmware-builtin
+  sudo sbctl sign -s /boot/EFI/linux/arch-linux.efi
+  sudo sbctl sign -s /boot/EFI/systemd/systemd-bootx64.efi
+  sudo sbctl sign -s /boot/EFI/BOOT/BOOTX64.EFI
+  lsblk
+  read -rp "the crypted device: " device
+  sudo sytemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$device"
 fi
 
 echo "bashrc: to apply all the aliases and exports combined with a default conf"
