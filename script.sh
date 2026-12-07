@@ -232,7 +232,7 @@ if ask "use luks?"; then
   sudo sbctl sign -s /boot/EFI/linux/arch-linux.efi
   sudo sbctl sign -s /boot/EFI/systemd/systemd-bootx64.efi
   sudo sbctl sign -s /boot/EFI/BOOT/BOOTX64.EFI
-  echo "please run this command after reboot:"
+  echo "please run this command after reboot with secure boot:"
   echo "sudo sytemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 $device"
   read -p "press enter to continue "
 fi
