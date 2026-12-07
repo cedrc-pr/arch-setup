@@ -1,0 +1,6 @@
+Host borg-backup
+    HostName HOST_NAME
+    User USER
+    IdentityFile /root/.ssh/borg_backup
+    IdentitiesOnly yes
+    BatchMode yes

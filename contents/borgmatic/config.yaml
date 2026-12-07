@@ -1,0 +1,41 @@
+source_directories:
+    - /etc
+    - /home
+    - /root
+    - /var/lib
+
+repositories:
+    - path: /backup/borg/local
+      label: local
+
+    - path: ssh://USER@HOSTNAME/.PATH
+      label: distant
+
+encryption_passcommand: cat /root/.config/borg/passphrase
+
+compression: zstd,3
+
+exclude_patterns:
+    - /home/*/.cache
+    - /var/cache
+    - /var/tmp
+    - /tmp
+    - /dev
+    - /proc
+    - /sys
+    - /run
+    - /mnt
+    - /media
+
+keep_daily: 7
+keep_weekly: 4
+keep_monthly: 6
+
+checks:
+    - name: repository
+      frequency: 2 weeks
+
+    - name: archives
+      frequency: 1 month
+
+statistics: standard

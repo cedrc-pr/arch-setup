@@ -230,6 +230,48 @@ if ask "use luks?"; then
   sudo sytemd-cryptenroll --tpm2-device=auto --tpm2-pcrs=7 "$device"
 fi
 
+echo "borgmatic: backup of your system locally and on a distant server"
+if ask "use borgmatic?"; then
+  yay -S borg borgmatic
+  sudo mkdir -p /backup/borg/local
+  sudo chown root:root /backup
+  sudo chown root:root /backup/borg
+  sudo chmod 700 /backup
+  sudo chmod 700 /backup/borg
+  sudo install -d -m 700 /root/.ssh
+  sudo ssh-keygen -f /root/.ssh/borg_backup -C "borg-backup" -N ""
+  echo "add this key on the distant server:"
+  echo "$(sudo cat /root/.ssh/borg_backup.pub)"
+  read -p "press enter to continue "
+  echo "git config for the backup:"
+  cp contents/borgmatic/config contents/borgmatic/config.temp
+  read -rp "server hostname: " hostname
+  read -rp "server user: " user
+  sed -i "s|^    HostName.*|    HostName $hostname|" contents/borgmatic/config.temp
+  sed -i "s|^    User.*|    User $user|" contents/borgmatic/config.temp
+  read -rp "directory in the server (e.g. /srv/borg/arch)" path
+  sudo mv contents/borgmatic/config.temp /root/.ssh/config
+  sudo chmod 600 /root/.ssh/config
+  sudo borgmatic config generate
+  cp contents/borgmatic/config.yaml contents/borgmatic/config.yaml.temp
+  sed -i "s|HOSTNAME|$hostname|" contents/borgmatic/config.yaml.temp
+  sed -i "s|USER|$user|" contents/borgmatic/config.yaml.temp
+  sed -i "s|PATH|$path|" contents/borgmatic/config.yaml.temp
+  sudo mv contents/borgmatic/config.yaml.temp /etc/borgmatic/config.yaml
+  rm contents/borgmatic/config.yaml.temp
+  sudo install -d -m 700 /root/.config/borg
+  sudo sh -c 'umask 077; openssl rand -base64 48 > /root/.config/borg/passphrase'
+  sudo chmod 600 /root/.config/borg/passphrase
+  echo "save this passphrase to encrypt your backups:"
+  echo "$(sudo cat /root/.config/borg/passphrase)"
+  read -p "press enter to continue "
+  sudo chown root:root /etc/borgmatic/config.yaml
+  sudo chmod 600 /etc/borgmatic/config.yaml
+  sudo borgmatic config validate
+  sudo borgmatic repo-create --encryption repokey
+  sudo systemctl enable --now borgmatic.timer
+fi
+
 echo "bashrc: to apply all the aliases and exports combined with a default conf"
 if ask "apply suggested .bashrc?"; then
   conf_path="$HOME/.bashrc"
