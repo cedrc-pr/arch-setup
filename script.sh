@@ -174,7 +174,7 @@ fi
 
 echo "docker: install docker & docker-compose with 'dc' for docker compose and 'dbx' for docker buildx as aliases"
 if ask "use docker?"; then
-  yay -S --needed --noconfirm docker docker-compose
+  yay -S --needed --noconfirm docker docker-compose docker-buildx
   sudo usermod -aG docker $USER
   aliases="${aliases}alias dc='docker compose'\nalias dbx='docker buildx'\n"
 fi
